@@ -1,29 +1,12 @@
-use super::BETTA_FRAMES;
 use crate::render::{FRAME_WIDTH_PIXELS, KoiFrame};
-use std::f64::consts::TAU;
 
-/// Composite fish in separate swimming lanes, on transparent surroundings.
-/// Each supplied frame retains its own progression, palette and swimming behavior.
-/// Frames wrap along a shared four-second gentle lateral course without crossing lanes.
-pub fn compose_pond(betta: &KoiFrame, koi: &KoiFrame, frame: u32) -> KoiFrame {
-    let phase = f64::from(frame % BETTA_FRAMES) / f64::from(BETTA_FRAMES) * TAU;
+/// Composite independent circular swimming frames in separate pond lanes.
+/// Each supplied frame already owns its course, growth, palette and behavior.
+/// The frame argument is retained for compatibility; no second orbit is added.
+pub fn compose_pond(betta: &KoiFrame, koi: &KoiFrame, _frame: u32) -> KoiFrame {
     let mut pixels = vec![[0; 4]; (FRAME_WIDTH_PIXELS * FRAME_WIDTH_PIXELS) as usize];
-    // Fixed full-frame bounds have a gap even at maximum growth and movement.
-    paste(
-        &mut pixels,
-        betta,
-        [
-            128. + 48. * (phase + 0.16 * (phase * 2.).sin()).sin(),
-            64. + 5. * phase.cos(),
-        ],
-        false,
-    );
-    paste(
-        &mut pixels,
-        koi,
-        [128. - 48. * phase.sin(), 192. - 5. * phase.cos()],
-        true,
-    );
+    paste(&mut pixels, betta, [128., 64.], false);
+    paste(&mut pixels, koi, [128., 192.], true);
     KoiFrame::from_rgba_pixels(pixels)
 }
 

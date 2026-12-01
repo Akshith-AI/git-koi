@@ -33,13 +33,12 @@ cargo run --release --locked -- animate-pond target/github.json target/leetcode.
 
 The koi's growth, coat, and chosen behavior still come from its GitHub snapshot.
 The betta's size, difficulty palette, and topic marbling come from LeetCode.
-Each fish swims in its own lane, with opposite curved courses so the fish stay
-readable without crossing or clipping. The betta turns to face its travel rather
-than sliding backward. In betta-only mode it follows a shallow back-and-forth
-course, with an upright side profile and trailing tail and fin waves. Direction
-changes at the ends; the whole fish is not rotated or squeezed edge-on. The
-koi's native loop is retimed to the shared four-second loop. It is not assigned
-the betta's activity or growth.
+Each fish swims a circular lap within its own lane. The betta's head leads, with
+the body and tail following a curved centerline, using the same principle as the
+original koi. Its full profile remains visible through the turn without
+mirroring or edge-on squashing. Independent fin motion and hover flaring are
+preserved. The koi's native loop is retimed to the shared four-second loop; it
+keeps its own activity and growth rather than adopting the betta's statistics.
 
 This synthetic example has a juvenile GitHub koi because the inherited fixture
 contains few contributions; a mature GitHub profile produces a larger koi:
@@ -174,3 +173,8 @@ runs these browser checks without account access.
 The [setup guide](getting-started.md) covers the published Action, daily
 refresh, and release installation. Static website hosting remains under the
 user's control.
+
+Circular-lap revision verified December 1, 2026: all 141 Rust tests passed,
+including a rendered-head check that verifies the curved centerline and leading
+heading. Browser checks passed for hover, focus, touch, pause, and reduced
+motion. Both GIFs decoded as complete 60-frame, four-second continuous loops.

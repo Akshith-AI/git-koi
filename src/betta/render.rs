@@ -82,10 +82,19 @@ fn render_pose(development: &BettaDevelopment, pose: Option<super::BettaPose>) -
                 let x = f64::from(x) + 0.5 - 128. - pose.dx;
                 let y = f64::from(y) + 0.5 - 128. - pose.dy;
                 let (sine, cosine) = pose.pitch.sin_cos();
-                [
-                    (cosine * x + sine * y) / pose.projection / (scale * pose.scene_scale) + 128.,
-                    (-sine * x + cosine * y) / (scale * pose.scene_scale) + 128.,
-                ]
+                let local_x = (cosine * x + sine * y) / (scale * pose.scene_scale);
+                let local_y = (-sine * x + cosine * y) / (scale * pose.scene_scale);
+                if pose.curve_radius > 0. {
+                    // Follow the same circular centerline principle as the koi:
+                    // each point of the body trails the head along the arc.
+                    let radius = pose.curve_radius / (scale * pose.scene_scale);
+                    [
+                        166. + radius * local_x.atan2(radius - local_y),
+                        124. + radius - local_x.hypot(radius - local_y),
+                    ]
+                } else {
+                    [local_x / pose.projection + 128., local_y + 128.]
+                }
             } else {
                 [
                     (f64::from(x) + 0.5 - 128.) / scale + 128.,

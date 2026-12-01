@@ -63,10 +63,12 @@ pub struct BettaPose {
     pub dy: f64,
     /// Signed horizontal side profile; negative faces left during the return.
     pub projection: f64,
-    /// Bank angle in radians; the relaxed course remains upright at zero.
+    /// Tangent heading in radians around the swimming course.
     pub pitch: f64,
     /// Camera scale that leaves room to swim around the scene.
     pub scene_scale: f64,
+    /// Scene-space radius of the curved spine; zero selects a straight detail pose.
+    pub curve_radius: f64,
 }
 
 /// Derive a loop-closing pose without random state or wall-clock reads.
@@ -79,8 +81,6 @@ pub fn betta_pose(frame: u32, activity: BettaActivity, flare: f64) -> BettaPose 
     };
     // Slight acceleration and gliding, while retaining a seamless periodic course.
     let course = phase + 0.16 * (phase * 2.).sin();
-    let heading = course.cos();
-    let facing = if heading >= 0. { 1. } else { -1. };
     BettaPose {
         phase,
         energy,
@@ -89,12 +89,11 @@ pub fn betta_pose(frame: u32, activity: BettaActivity, flare: f64) -> BettaPose 
         } else {
             0.
         },
-        dx: 48. * course.sin(),
-        dy: 10. * course.cos(),
-        // Preserve the full upright side profile. Change direction only at the
-        // course ends; do not rotate or flatten the entire fish to suggest a turn.
-        projection: facing,
-        pitch: 0.,
-        scene_scale: 0.66,
+        dx: 50. * course.cos(),
+        dy: 50. * course.sin(),
+        projection: 1.,
+        pitch: course + std::f64::consts::FRAC_PI_2,
+        scene_scale: 0.48,
+        curve_radius: 50.,
     }
 }

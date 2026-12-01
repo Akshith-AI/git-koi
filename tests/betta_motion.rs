@@ -19,7 +19,7 @@ fn poses_wrap_and_opening_is_bounded() {
         );
         let first = betta_pose(0, activity, 0.);
         let last = betta_pose(BETTA_FRAMES - 1, activity, 0.);
-        assert!((first.dx - last.dx).abs() < 7. && (first.dy - last.dy).abs() < 0.6);
+        assert!((first.dx - last.dx).hypot(first.dy - last.dy) < 7.);
     }
     assert_eq!(betta_pose(0, BettaActivity::Unknown, f64::NAN).flare, 0.);
     assert_eq!(betta_pose(0, BettaActivity::Unknown, 99.).flare, 1.);
@@ -176,13 +176,6 @@ fn swimming_travels_across_the_scene_and_faces_its_direction() {
             "fish disappeared while turning at frame {frame}"
         );
         centers.push([sum[0] as f64 / count as f64, sum[1] as f64 / count as f64]);
-        let next = betta_pose(frame + 1, BettaActivity::Unknown, 0.);
-        if (next.dx - pose.dx).abs() > 0.5 {
-            assert_eq!(
-                pose.projection.is_sign_positive(),
-                (next.dx - pose.dx).is_sign_positive()
-            );
-        }
     }
     let range = |axis| {
         centers
@@ -236,6 +229,7 @@ fn membranes_move_visibly_with_the_camera_and_head_held_still() {
         pose.projection = 1.;
         pose.pitch = 0.;
         pose.scene_scale = 1.;
+        pose.curve_radius = 0.;
         render_betta_frame(&traits, pose)
     };
     let a = fixed(0);
@@ -297,30 +291,40 @@ fn membranes_move_visibly_with_the_camera_and_head_held_still() {
 }
 
 #[test]
-fn relaxed_glides_keep_the_fish_upright_and_never_squash_its_profile() {
+fn circular_laps_follow_the_course_tangent_without_mirroring() {
     let first = betta_pose(0, BettaActivity::Unknown, 0.);
-    let mut directions = Vec::new();
     for frame in 0..BETTA_FRAMES {
         let pose = betta_pose(frame, BettaActivity::Unknown, 0.);
-        assert_eq!(
-            pose.projection.abs(),
-            1.,
-            "the fish is being flattened during a turn"
-        );
-        assert_eq!(pose.pitch, 0., "the whole fish is rotating");
-        assert!(pose.dy.abs() <= 10.);
-        assert_eq!(pose.scene_scale, first.scene_scale);
-        directions.push(pose.projection);
+        assert!((pose.dx.hypot(pose.dy) - 50.).abs() < 1e-8);
+        assert_eq!(pose.projection, 1.);
+        assert_eq!(pose.curve_radius, 50.);
+        let radial = [pose.dx / 50., pose.dy / 50.];
+        let forward = [pose.pitch.cos(), pose.pitch.sin()];
+        assert!((radial[0] * forward[0] + radial[1] * forward[1]).abs() < 1e-8);
     }
-    assert!(directions.contains(&1.) && directions.contains(&-1.));
-    let reversals = directions
-        .iter()
-        .zip(directions.iter().cycle().skip(1))
-        .filter(|(a, b)| a != b)
-        .count();
-    assert_eq!(
-        reversals, 2,
-        "direction changes should happen only at the two course ends"
-    );
     assert_eq!(first, betta_pose(BETTA_FRAMES, BettaActivity::Unknown, 0.));
+}
+
+#[test]
+fn the_rendered_head_leads_the_curved_body_around_the_lap() {
+    let traits = derive_betta_development(&snapshot()).unwrap();
+    let scale = (0.64 + 0.36 * traits.growth) * 0.48;
+    for frame in [0, 15, 30, 45] {
+        let pose = betta_pose(frame, BettaActivity::Unknown, 0.);
+        let image = render_betta_frame(&traits, pose);
+        let mut sum = [0.; 2];
+        let mut count = 0.;
+        for (i, pixel) in image.as_rgba_bytes().as_chunks::<4>().0.iter().enumerate() {
+            if *pixel == [14, 21, 33, 255] {
+                sum[0] += (i % 256) as f64 + 0.5;
+                sum[1] += (i / 256) as f64 + 0.5;
+                count += 1.;
+            }
+        }
+        assert!(count > 0., "the eye disappeared on the circular course");
+        let angle = pose.pitch - std::f64::consts::FRAC_PI_2 + 47. * scale / 50.;
+        let radius = 50. + 11. * scale;
+        let expected = [128. + radius * angle.cos(), 128. + radius * angle.sin()];
+        assert!((sum[0] / count - expected[0]).hypot(sum[1] / count - expected[1]) < 2.);
+    }
 }
