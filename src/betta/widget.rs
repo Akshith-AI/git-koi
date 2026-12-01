@@ -10,6 +10,8 @@ pub fn widget_html(username: &str, pond: bool) -> String {
         .replace('"', "&quot;")
         .replace('\'', "&#39;");
     include_str!("web/embed.html")
+        .replace("LOOP_FRAMES", &super::BETTA_FRAMES.to_string())
+        .replace("ATLAS_COLUMNS", &super::ATLAS_COLUMNS.to_string())
         .replace("MODE", if pond { "pond" } else { "betta" })
         .replace("STILL", if pond { "pond" } else { "betta" })
         .replace("ANIMATION", if pond { "pond" } else { "betta" })

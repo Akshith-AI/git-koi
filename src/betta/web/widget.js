@@ -17,16 +17,18 @@
   let elapsed = 0;
   let previous = 0;
   let request = null;
+  const frameCount = Number(document.body.dataset.frames);
+  const columns = Number(document.body.dataset.columns);
   const pond = document.body.dataset.mode === "pond";
   const draw = () => {
     if (!ready) return;
-    const index = Math.round(level) * 60 + frame;
+    const index = Math.round(level) * frameCount + frame;
     context.clearRect(0, 0, 256, 256);
     context.imageSmoothingEnabled = false;
     context.drawImage(
       image,
-      (index % 10) * 256,
-      Math.floor(index / 10) * 256,
+      (index % columns) * 256,
+      Math.floor(index / columns) * 256,
       256,
       256,
       0,
@@ -50,7 +52,7 @@
         Math.min(Math.abs(opening - level), dt / 65);
     if (!paused && !reduced.matches && !document.hidden) {
       elapsed += dt;
-      frame = Math.floor(elapsed / (1000 / 15)) % 60;
+      frame = Math.floor(elapsed / (1000 / 15)) % frameCount;
     }
     draw();
     if (

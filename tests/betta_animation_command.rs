@@ -44,8 +44,8 @@ fn both_commands_export_looping_gifs_and_complete_widget_bundles() {
             count += 1;
             duration += u32::from(frame.delay);
         }
-        assert_eq!(count, 60);
-        assert_eq!(duration, 400);
+        assert_eq!(count, 120);
+        assert_eq!(duration, 800);
         for name in [
             "fin-detail.gif",
             "sprites.png",

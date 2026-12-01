@@ -1,6 +1,6 @@
 use crate::render::{FRAME_WIDTH_PIXELS, KoiFrame};
 
-/// Composite independent circular swimming frames in separate pond lanes.
+/// Composite independent swimming frames in separate pond lanes.
 /// Each supplied frame already owns its course, growth, palette and behavior.
 /// The frame argument is retained for compatibility; no second orbit is added.
 pub fn compose_pond(betta: &KoiFrame, koi: &KoiFrame, _frame: u32) -> KoiFrame {

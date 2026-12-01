@@ -2,8 +2,10 @@ use crate::leetcode::{Availability, LeetCodeSnapshot};
 use chrono::Days;
 use std::f64::consts::TAU;
 
-/// Four seconds at the common 15 FPS export rate.
-pub const BETTA_FRAMES: u32 = 60;
+/// Eight seconds at the common 15 FPS export rate, allowing glides and inspection pauses.
+pub const BETTA_FRAMES: u32 = 120;
+/// Atlas columns keep a five-state loop within a 5120 by 7680 image.
+pub const ATLAS_COLUMNS: u32 = 20;
 /// Five geometrically distinct fin/gill states for interactive transitions.
 pub const FLARE_LEVELS: u32 = 5;
 
@@ -67,7 +69,7 @@ pub struct BettaPose {
     pub pitch: f64,
     /// Camera scale that leaves room to swim around the scene.
     pub scene_scale: f64,
-    /// Scene-space radius of the curved spine; zero selects a straight detail pose.
+    /// Signed scene-space turn radius; zero selects a straight detail pose.
     pub curve_radius: f64,
 }
 
@@ -79,8 +81,16 @@ pub fn betta_pose(frame: u32, activity: BettaActivity, flare: f64) -> BettaPose 
         BettaActivity::Quiet => 0.4,
         BettaActivity::Unknown => 0.7,
     };
-    // Slight acceleration and gliding, while retaining a seamless periodic course.
-    let course = phase + 0.16 * (phase * 2.).sin();
+    // Three gradual near-stops keep the fish curious without freezing its fins.
+    let travel = phase - 0.92 * (3. * phase).sin() / 3.;
+    let (position, velocity, acceleration) = exploration_course(travel / TAU);
+    let speed = velocity[0].hypot(velocity[1]);
+    let curvature = (velocity[0] * acceleration[1] - velocity[1] * acceleration[0]) / speed.powi(3);
+    let radius = if curvature.abs() < 1e-6 {
+        1e6
+    } else {
+        curvature.signum() * (1. / curvature.abs()).clamp(60., 1e6)
+    };
     BettaPose {
         phase,
         energy,
@@ -89,11 +99,54 @@ pub fn betta_pose(frame: u32, activity: BettaActivity, flare: f64) -> BettaPose 
         } else {
             0.
         },
-        dx: 50. * course.cos(),
-        dy: 50. * course.sin(),
+        dx: position[0],
+        dy: position[1],
         projection: 1.,
-        pitch: course + std::f64::consts::FRAC_PI_2,
+        pitch: velocity[1].atan2(velocity[0]),
         scene_scale: 0.48,
-        curve_radius: 50.,
+        curve_radius: radius,
     }
+}
+
+// A periodic C2-continuous B-spline visits edges and interior inspection points.
+// Analytic derivatives keep heading and body curvature smooth through every turn.
+fn exploration_course(progress: f64) -> ([f64; 2], [f64; 2], [f64; 2]) {
+    const POINTS: [[f64; 2]; 8] = [
+        [-50., -32.],
+        [-6., -49.],
+        [48., -22.],
+        [14., 8.],
+        [45., 42.],
+        [-8., 45.],
+        [-49., 20.],
+        [0., -2.],
+    ];
+    let parameter = progress.rem_euclid(1.) * POINTS.len() as f64;
+    let segment = parameter.floor() as usize;
+    let t = parameter - parameter.floor();
+    let u = 1. - t;
+    let points = [0, 1, 2, 3].map(|i| POINTS[(segment + i) % POINTS.len()]);
+    let weights = [
+        u * u * u,
+        3. * t * t * t - 6. * t * t + 4.,
+        -3. * t * t * t + 3. * t * t + 3. * t + 1.,
+        t * t * t,
+    ];
+    let derivative = [
+        -3. * u * u,
+        9. * t * t - 12. * t,
+        -9. * t * t + 6. * t + 3.,
+        3. * t * t,
+    ];
+    let second = [6. * u, 18. * t - 12., -18. * t + 6., 6. * t];
+    let evaluate = |weights: [f64; 4]| {
+        [0, 1].map(|axis| {
+            points
+                .iter()
+                .zip(weights)
+                .map(|(p, w)| p[axis] * w / 6.)
+                .sum()
+        })
+    };
+    (evaluate(weights), evaluate(derivative), evaluate(second))
 }

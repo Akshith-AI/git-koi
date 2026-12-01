@@ -33,12 +33,13 @@ cargo run --release --locked -- animate-pond target/github.json target/leetcode.
 
 The koi's growth, coat, and chosen behavior still come from its GitHub snapshot.
 The betta's size, difficulty palette, and topic marbling come from LeetCode.
-Each fish swims a circular lap within its own lane. The betta's head leads, with
-the body and tail following a curved centerline, using the same principle as the
-original koi. Its full profile remains visible through the turn without
-mirroring or edge-on squashing. Independent fin motion and hover flaring are
-preserved. The koi's native loop is retimed to the shared four-second loop; it
-keeps its own activity and growth rather than adopting the betta's statistics.
+Each fish has its own swimming space. The betta follows an eight-second
+exploration route through the edges and interior, easing into three brief
+inspection pauses before gliding onward. Its head follows the route's tangent;
+the body bends smoothly into both left and right turns, with independent fin
+motion continuing during the slowdowns. The route closes seamlessly without
+mirroring the fish or forcing it around a fixed circle. The GitHub koi retains
+its independently selected behavior, retimed to the eight-second scene loop.
 
 This synthetic example has a juvenile GitHub koi because the inherited fixture
 contains few contributions; a mature GitHub profile produces a larger koi:
@@ -49,10 +50,10 @@ contains few contributions; a mature GitHub profile produces a larger koi:
 
 | File                                | Purpose                                                            |
 | ----------------------------------- | ------------------------------------------------------------------ |
-| `betta.gif` or `pond.gif`           | Portable 512-square, 60-frame, four-second looping GIF             |
+| `betta.gif` or `pond.gif`           | Portable 512-square, 120-frame, eight-second looping GIF           |
 | `betta.png` / `pond.png` and `.svg` | Fully spread still presentation pose                               |
 | `fin-detail.gif`                    | Fixed-camera betta loop for inspecting independent fin motion      |
-| `sprites.png`                       | Full-color atlas: five flare states, each with 60 native frames    |
+| `sprites.png`                       | Full-color atlas: five flare states, each with 120 native frames   |
 | `widget.js`                         | Local interaction and animation controller                         |
 | `embed.html`                        | Standalone interactive website widget                              |
 | `preview.html`                      | The same widget for previewing locally                             |
@@ -77,7 +78,7 @@ The marbling includes ivory, crimson, indigo, tangerine, and gold, with softer
 fin shading. Difficulty influences the base color balance and topics shape
 coherent patches; the warm accents do not invent extra activity metrics.
 
-The sprite atlas is 2560 by 7680 pixels and can be several megabytes. It is
+The sprite atlas is 5120 by 7680 pixels and can be several megabytes. It is
 loaded once by the widget; interaction never calls LeetCode or GitHub. A bundle
 is generated in memory before writes begin, and each output file uses a sibling
 temporary replacement. The whole directory is not an atomic transaction if a
@@ -151,8 +152,8 @@ Chrome:
   output when an invalid snapshot is supplied.
 - Browser tests exercise swimming, pixel hover, pointer leave, keyboard focus,
   pause/resume, reduced motion, and a brief touch flare that returns to idle.
-- Both generated GIFs were decoded across all 60 frames and verified to loop
-  indefinitely with a four-second duration. Both atlases decoded successfully.
+- The initial four-second version was decoded across all 60 frames and verified
+  to loop indefinitely. Both atlases decoded successfully.
 - The generated betta and pond website previews were visually inspected.
 
 To reproduce the browser tests after generating both synthetic bundles:
@@ -174,7 +175,8 @@ The [setup guide](getting-started.md) covers the published Action, daily
 refresh, and release installation. Static website hosting remains under the
 user's control.
 
-Circular-lap revision verified December 1, 2026: all 141 Rust tests passed,
-including a rendered-head check that verifies the curved centerline and leading
-heading. Browser checks passed for hover, focus, touch, pause, and reduced
-motion. Both GIFs decoded as complete 60-frame, four-second continuous loops.
+Exploration revision verified December 1, 2026: all 141 Rust tests passed,
+including route coverage, heading, slowdowns, signed body curvature, fin bounds,
+and the rendered head's alignment through turns. Browser controls and both
+120-frame, eight-second loops were also verified. Atlas metadata is embedded in
+the widget so playback follows the exported loop length and grid dimensions.

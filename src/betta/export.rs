@@ -14,7 +14,7 @@ use crate::render::render_swim_frame;
 
 /// Generate a complete portable widget and GIF bundle in memory before writing files.
 /// With a GitHub snapshot, render a shared pond; otherwise render the betta alone.
-/// Koi behavior is selected independently and retimed to the four-second scene loop.
+/// Koi behavior is selected independently and retimed to the eight-second scene loop.
 pub fn animation_files(
     profile: &LeetCodeSnapshot,
     github: Option<&AccountSnapshot>,
@@ -75,7 +75,7 @@ pub fn animation_files(
     let manifest = serde_json::json!({
         "schema_version":1,"mode":stem,"username":profile.username,
         "frames":BETTA_FRAMES,"fps":15,"flare_levels":FLARE_LEVELS,
-        "native_size":256,"atlas_columns":10,
+        "native_size":256,"atlas_columns":super::ATLAS_COLUMNS,
         "activity":format!("{activity:?}").to_ascii_lowercase(),
         "github_observed_on":github.and_then(|g| g.contribution_history.as_ref().map(|h| h.observed_on)),
         "leetcode_observed_on":profile.observed_on,

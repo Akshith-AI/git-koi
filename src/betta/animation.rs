@@ -110,7 +110,7 @@ fn spread(bucket: &[([u8; 3], usize)]) -> (usize, usize) {
 
 /// Encode a grid of unscaled native frames. Frames must match the 256-square renderer.
 pub fn encode_sprite_atlas(frames: &[KoiFrame]) -> Result<Vec<u8>, png::EncodingError> {
-    let columns = 10_usize;
+    let columns = super::ATLAS_COLUMNS as usize;
     let rows = frames.len().max(1).div_ceil(columns);
     let side = FRAME_WIDTH_PIXELS as usize;
     let mut pixels = vec![0; columns * side * rows * side * 4];

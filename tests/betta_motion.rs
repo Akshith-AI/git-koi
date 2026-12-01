@@ -117,11 +117,11 @@ fn atlas_slots_preserve_unquantized_pixels_and_widget_escapes_last() {
     let mut reader = png::Decoder::new(Cursor::new(atlas)).read_info().unwrap();
     let mut bytes = vec![0; reader.output_buffer_size().unwrap()];
     let info = reader.next_frame(&mut bytes).unwrap();
-    assert_eq!((info.width, info.height), (2560, 256));
+    assert_eq!((info.width, info.height), (5120, 256));
     let open = render_betta_frame(&traits, betta_pose(0, BettaActivity::Unknown, 1.));
     for y in 0..256_usize {
         assert_eq!(
-            &bytes[(y * 2560 + 256) * 4..(y * 2560 + 512) * 4],
+            &bytes[(y * 5120 + 256) * 4..(y * 5120 + 512) * 4],
             &open.as_rgba_bytes()[y * 256 * 4..(y + 1) * 256 * 4]
         );
     }
@@ -233,7 +233,7 @@ fn membranes_move_visibly_with_the_camera_and_head_held_still() {
         render_betta_frame(&traits, pose)
     };
     let a = fixed(0);
-    let b = fixed(10);
+    let b = fixed(BETTA_FRAMES / 6);
     let alpha_changes = |bounds: [usize; 4]| {
         let mut count = 0;
         for y in bounds[1]..bounds[3] {
@@ -268,7 +268,7 @@ fn membranes_move_visibly_with_the_camera_and_head_held_still() {
         }
     }
     // Sample another phase for the faster pectoral beat (frame 10 is a full beat).
-    let c = fixed(5);
+    let c = fixed(BETTA_FRAMES / 12);
     for y in 130..163 {
         for x in 163..190 {
             let i = (y * 256 + x) * 4;
@@ -291,25 +291,40 @@ fn membranes_move_visibly_with_the_camera_and_head_held_still() {
 }
 
 #[test]
-fn circular_laps_follow_the_course_tangent_without_mirroring() {
+fn exploration_visits_interior_and_edges_with_smooth_lingering() {
     let first = betta_pose(0, BettaActivity::Unknown, 0.);
+    let mut radii = Vec::new();
+    let mut steps = Vec::new();
     for frame in 0..BETTA_FRAMES {
         let pose = betta_pose(frame, BettaActivity::Unknown, 0.);
-        assert!((pose.dx.hypot(pose.dy) - 50.).abs() < 1e-8);
+        let next = betta_pose(frame + 1, BettaActivity::Unknown, 0.);
         assert_eq!(pose.projection, 1.);
-        assert_eq!(pose.curve_radius, 50.);
-        let radial = [pose.dx / 50., pose.dy / 50.];
-        let forward = [pose.pitch.cos(), pose.pitch.sin()];
-        assert!((radial[0] * forward[0] + radial[1] * forward[1]).abs() < 1e-8);
+        assert!(pose.curve_radius.abs() >= 60.);
+        radii.push(pose.dx.hypot(pose.dy));
+        let delta = [next.dx - pose.dx, next.dy - pose.dy];
+        let speed = delta[0].hypot(delta[1]);
+        steps.push(speed);
+        let alignment = (delta[0] * pose.pitch.cos() + delta[1] * pose.pitch.sin()) / speed;
+        assert!(
+            alignment > 0.85,
+            "fish faces away from its exploration path"
+        );
     }
+    assert!(radii.iter().copied().fold(f64::INFINITY, f64::min) < 25.);
+    assert!(radii.iter().copied().fold(0., f64::max) > 40.);
+    assert!(
+        steps.iter().copied().fold(0., f64::max)
+            / steps.iter().copied().fold(f64::INFINITY, f64::min)
+            > 6.
+    );
     assert_eq!(first, betta_pose(BETTA_FRAMES, BettaActivity::Unknown, 0.));
 }
 
 #[test]
-fn the_rendered_head_leads_the_curved_body_around_the_lap() {
+fn the_rendered_head_follows_each_exploration_turn() {
     let traits = derive_betta_development(&snapshot()).unwrap();
     let scale = (0.64 + 0.36 * traits.growth) * 0.48;
-    for frame in [0, 15, 30, 45] {
+    for frame in [0, 30, 60, 90] {
         let pose = betta_pose(frame, BettaActivity::Unknown, 0.);
         let image = render_betta_frame(&traits, pose);
         let mut sum = [0.; 2];
@@ -321,10 +336,16 @@ fn the_rendered_head_leads_the_curved_body_around_the_lap() {
                 count += 1.;
             }
         }
-        assert!(count > 0., "the eye disappeared on the circular course");
-        let angle = pose.pitch - std::f64::consts::FRAC_PI_2 + 47. * scale / 50.;
-        let radius = 50. + 11. * scale;
-        let expected = [128. + radius * angle.cos(), 128. + radius * angle.sin()];
+        assert!(count > 0., "the eye disappeared during exploration");
+        let side = pose.curve_radius.signum();
+        let radius = pose.curve_radius.abs();
+        let angle = 47. * scale / radius;
+        let radial = radius + side * 11. * scale;
+        let local = [radial * angle.sin(), side * (radius - radial * angle.cos())];
+        let expected = [
+            128. + pose.dx + local[0] * pose.pitch.cos() - local[1] * pose.pitch.sin(),
+            128. + pose.dy + local[0] * pose.pitch.sin() + local[1] * pose.pitch.cos(),
+        ];
         assert!((sum[0] / count - expected[0]).hypot(sum[1] / count - expected[1]) < 2.);
     }
 }

@@ -84,13 +84,15 @@ fn render_pose(development: &BettaDevelopment, pose: Option<super::BettaPose>) -
                 let (sine, cosine) = pose.pitch.sin_cos();
                 let local_x = (cosine * x + sine * y) / (scale * pose.scene_scale);
                 let local_y = (-sine * x + cosine * y) / (scale * pose.scene_scale);
-                if pose.curve_radius > 0. {
-                    // Follow the same circular centerline principle as the koi:
-                    // each point of the body trails the head along the arc.
-                    let radius = pose.curve_radius / (scale * pose.scene_scale);
+                if pose.curve_radius.abs() > 0. {
+                    // Bend the spine into the local turn, allowing both left and
+                    // right curves while the fins trail their moving roots.
+                    let side = pose.curve_radius.signum();
+                    let radius = pose.curve_radius.abs() / (scale * pose.scene_scale);
+                    let inward = side * local_y;
                     [
-                        166. + radius * local_x.atan2(radius - local_y),
-                        124. + radius - local_x.hypot(radius - local_y),
+                        166. + radius * local_x.atan2(radius - inward),
+                        124. + side * (radius - local_x.hypot(radius - inward)),
                     ]
                 } else {
                     [local_x / pose.projection + 128., local_y + 128.]
