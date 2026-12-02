@@ -34,12 +34,14 @@ cargo run --release --locked -- animate-pond target/github.json target/leetcode.
 The koi's growth, coat, and chosen behavior still come from its GitHub snapshot.
 The betta's size, difficulty palette, and topic marbling come from LeetCode.
 Each fish has its own swimming space. The betta follows an eight-second
-exploration route through the edges and interior, easing into three brief
-inspection pauses before gliding onward. Its head follows the route's tangent;
-the body bends smoothly into both left and right turns, with independent fin
-motion continuing during the slowdowns. The route closes seamlessly without
-mirroring the fish or forcing it around a fixed circle. The GitHub koi retains
-its independently selected behavior, retimed to the eight-second scene loop.
+exploration route through the edges and interior, with broad glides and gradual
+speed changes. Distance-based timing keeps it from darting between control
+points, and it eases down for bends instead of repeatedly stopping. Its head
+follows the route's tangent; the body bends smoothly into both left and right
+turns, with independent fin motion continuing during the slowdowns. The route
+closes seamlessly without mirroring the fish or forcing it around a fixed
+circle. The GitHub koi retains its independently selected behavior, retimed to
+the eight-second scene loop.
 
 This synthetic example has a juvenile GitHub koi because the inherited fixture
 contains few contributions; a mature GitHub profile produces a larger koi:
@@ -201,3 +203,7 @@ Validated December 2, 2026: all 142 Rust tests pass, including the automatic
 flare envelope and its seamless return to rest. Both website modes exercise
 spontaneous flaring, the public flare function, and existing interaction
 controls.
+
+Swimming refinement, December 2, 2026: the route now reaches farther across the
+pond, with distance-based pacing and gentler turns. Tail effort increases during
+stronger strokes and settles during glides. Occasional flaring remains enabled.

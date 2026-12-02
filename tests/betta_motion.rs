@@ -291,7 +291,7 @@ fn membranes_move_visibly_with_the_camera_and_head_held_still() {
 }
 
 #[test]
-fn exploration_visits_interior_and_edges_with_smooth_lingering() {
+fn exploration_covers_the_pond_with_steady_glides_and_gentle_turns() {
     let first = betta_pose(0, BettaActivity::Unknown, 0.);
     let mut radii = Vec::new();
     let mut steps = Vec::new();
@@ -310,13 +310,21 @@ fn exploration_visits_interior_and_edges_with_smooth_lingering() {
             "fish faces away from its exploration path"
         );
     }
-    assert!(radii.iter().copied().fold(f64::INFINITY, f64::min) < 25.);
+    assert!(radii.iter().copied().fold(f64::INFINITY, f64::min) < 35.);
     assert!(radii.iter().copied().fold(0., f64::max) > 40.);
+    let speed_ratio = steps.iter().copied().fold(0., f64::max)
+        / steps.iter().copied().fold(f64::INFINITY, f64::min);
     assert!(
-        steps.iter().copied().fold(0., f64::max)
-            / steps.iter().copied().fold(f64::INFINITY, f64::min)
-            > 6.
+        (1.5..5.).contains(&speed_ratio),
+        "speed ratio: {speed_ratio}"
     );
+    for frame in 0..BETTA_FRAMES {
+        let a = betta_pose(frame, BettaActivity::Unknown, 0.);
+        let b = betta_pose(frame + 1, BettaActivity::Unknown, 0.);
+        let turn = (b.pitch - a.pitch).sin().atan2((b.pitch - a.pitch).cos());
+        assert!(turn.abs() < 0.35, "abrupt turn at frame {frame}: {turn}");
+    }
+    assert!(radii.iter().copied().fold(0., f64::max) > 55.);
     assert_eq!(first, betta_pose(BETTA_FRAMES, BettaActivity::Unknown, 0.));
 }
 

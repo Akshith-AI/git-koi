@@ -2,7 +2,7 @@ use crate::leetcode::{Availability, LeetCodeSnapshot};
 use chrono::Days;
 use std::f64::consts::TAU;
 
-/// Eight seconds at the common 15 FPS export rate, allowing glides and inspection pauses.
+/// Eight seconds at the common 15 FPS export rate, allowing broad glides and gentle turns.
 pub const BETTA_FRAMES: u32 = 120;
 /// Atlas columns keep a five-state loop within a 5120 by 7680 image.
 pub const ATLAS_COLUMNS: u32 = 20;
@@ -81,9 +81,10 @@ pub fn betta_pose(frame: u32, activity: BettaActivity, flare: f64) -> BettaPose 
         BettaActivity::Quiet => 0.4,
         BettaActivity::Unknown => 0.7,
     };
-    // Three gradual near-stops keep the fish curious without freezing its fins.
-    let travel = phase - 0.92 * (3. * phase).sin() / 3.;
-    let (position, velocity, acceleration) = exploration_course(travel / TAU);
+    // Modest bursts and glides, rather than repeatedly stopping on a timer.
+    let travel = phase - 0.28 * (2. * phase).sin() / 2. - 0.10 * (3. * phase).sin() / 3.;
+    let pace = 1. - 0.28 * (2. * phase).cos() - 0.10 * (3. * phase).cos();
+    let (position, velocity, acceleration) = exploration_course(course_progress(travel / TAU));
     let speed = velocity[0].hypot(velocity[1]);
     let curvature = (velocity[0] * acceleration[1] - velocity[1] * acceleration[0]) / speed.powi(3);
     let radius = if curvature.abs() < 1e-6 {
@@ -93,7 +94,7 @@ pub fn betta_pose(frame: u32, activity: BettaActivity, flare: f64) -> BettaPose 
     };
     BettaPose {
         phase,
-        energy,
+        energy: energy * (0.75 + 0.25 * pace),
         flare: if flare.is_finite() {
             flare.clamp(0., 1.)
         } else {
@@ -108,18 +109,45 @@ pub fn betta_pose(frame: u32, activity: BettaActivity, flare: f64) -> BettaPose 
     }
 }
 
+// Distance-based timing prevents control-point spacing from causing sudden darts.
+// Turn cost slows tight bends so the head leads the body through them gently.
+fn course_progress(progress: f64) -> f64 {
+    const SAMPLES: usize = 512;
+    static DISTANCES: std::sync::OnceLock<[f64; SAMPLES + 1]> = std::sync::OnceLock::new();
+    let distances = DISTANCES.get_or_init(|| {
+        let mut table = [0.; SAMPLES + 1];
+        let mut previous = exploration_course(0.).0;
+        for i in 1..=SAMPLES {
+            let (position, velocity, acceleration) = exploration_course(i as f64 / SAMPLES as f64);
+            let speed = velocity[0].hypot(velocity[1]);
+            let curvature =
+                (velocity[0] * acceleration[1] - velocity[1] * acceleration[0]) / speed.powi(3);
+            let distance = (position[0] - previous[0]).hypot(position[1] - previous[1]);
+            table[i] = table[i - 1] + distance * (1. + (24. * curvature.abs()).min(1.));
+            previous = position;
+        }
+        table
+    });
+    let distance = progress.rem_euclid(1.) * distances[SAMPLES];
+    let end = distances
+        .partition_point(|&d| d <= distance)
+        .clamp(1, SAMPLES);
+    let fraction = (distance - distances[end - 1]) / (distances[end] - distances[end - 1]);
+    (end as f64 - 1. + fraction) / SAMPLES as f64
+}
+
 // A periodic C2-continuous B-spline visits edges and interior inspection points.
 // Analytic derivatives keep heading and body curvature smooth through every turn.
 fn exploration_course(progress: f64) -> ([f64; 2], [f64; 2], [f64; 2]) {
     const POINTS: [[f64; 2]; 8] = [
-        [-50., -32.],
-        [-6., -49.],
-        [48., -22.],
-        [14., 8.],
-        [45., 42.],
-        [-8., 45.],
-        [-49., 20.],
-        [0., -2.],
+        [-65., -42.],
+        [-8., -64.],
+        [62., -29.],
+        [32., 10.],
+        [59., 55.],
+        [-10., 59.],
+        [-64., 26.],
+        [-16., -3.],
     ];
     let parameter = progress.rem_euclid(1.) * POINTS.len() as f64;
     let segment = parameter.floor() as usize;
