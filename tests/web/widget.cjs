@@ -56,6 +56,23 @@ const server = http.createServer((request, response) => {
       await page.waitForFunction(() =>
         document.querySelector("#status").textContent.includes("Hover"),
       );
+      // The default display happens without hover, then relaxes on its own.
+      await page.waitForFunction(
+        () => document.querySelector("canvas").dataset.flare === "4",
+        null,
+        { timeout: 9000 },
+      );
+      await page.waitForFunction(
+        () => document.querySelector("canvas").dataset.flare === "0",
+      );
+      await page.evaluate(() => window.LTKoi.setAutoFlare(false));
+      await page.evaluate(() => window.LTKoi.flare(500));
+      await page.waitForFunction(
+        () => document.querySelector("canvas").dataset.flare === "4",
+      );
+      await page.waitForFunction(
+        () => document.querySelector("canvas").dataset.flare === "0",
+      );
       const first = await canvas.getAttribute("data-frame");
       await page.waitForFunction(
         (frame) => document.querySelector("canvas").dataset.frame !== frame,
@@ -130,7 +147,7 @@ const server = http.createServer((request, response) => {
       assert.deepEqual(errors, []);
       await page.close();
       console.log(
-        `${mode}: animation, pixel hover, leave, keyboard, pause, reduced motion passed`,
+        `${mode}: automatic flare, public flare function, animation, pixel hover, leave, keyboard, pause, reduced motion passed`,
       );
     }
     const context = await browser.newContext({

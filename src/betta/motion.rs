@@ -150,3 +150,16 @@ fn exploration_course(progress: f64) -> ([f64; 2], [f64; 2], [f64; 2]) {
     };
     (evaluate(weights), evaluate(derivative), evaluate(second))
 }
+
+/// A brief, smooth display once per exported swim loop; relaxed at the seam.
+/// Interactive callers can instead use explicit flare levels in `betta_pose`.
+pub fn betta_flare(frame: u32) -> f64 {
+    let seconds = f64::from(frame % BETTA_FRAMES) / 15.;
+    if !(5.0..6.8).contains(&seconds) {
+        return 0.;
+    }
+    let opening = ((seconds - 5.) / 0.4).clamp(0., 1.);
+    let closing = ((6.8 - seconds) / 0.7).clamp(0., 1.);
+    let amount = opening.min(closing);
+    amount * amount * (3. - 2. * amount)
+}

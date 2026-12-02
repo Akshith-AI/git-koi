@@ -180,3 +180,24 @@ including route coverage, heading, slowdowns, signed body curvature, fin bounds,
 and the rendered head's alignment through turns. Browser controls and both
 120-frame, eight-second loops were also verified. Atlas metadata is embedded in
 the widget so playback follows the exported loop length and grid dimensions.
+
+## Occasional flaring
+
+The exploring betta briefly opens its fins and gill covers on its own. GIFs
+include one smooth display in each eight-second loop. The website starts its
+first display after five seconds, then varies the interval between displays (11,
+17, and 13 seconds). Swimming and fin motion continue during the display.
+Automatic displays stop while paused, hidden, or using reduced motion.
+
+For a website using the exported widget, call `window.LTKoi.flare()` for a brief
+display, or `window.LTKoi.flare(2000)` for a two-second display. Call
+`window.LTKoi.setAutoFlare(false)` to disable spontaneous displays and pass
+`true` to restore them. Hover, keyboard focus, and touch still work
+independently. These calls run inside the widget window; an iframe host must use
+its same-origin content window. Rust callers can use `betta_flare(frame)` with
+`betta_pose`.
+
+Validated December 2, 2026: all 142 Rust tests pass, including the automatic
+flare envelope and its seamless return to rest. Both website modes exercise
+spontaneous flaring, the public flare function, and existing interaction
+controls.

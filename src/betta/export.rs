@@ -1,6 +1,6 @@
 use super::{
-    BETTA_FRAMES, FLARE_LEVELS, WIDGET_SCRIPT, betta_activity, betta_pose, compose_pond,
-    derive_betta_development, encode_art_gif, encode_sprite_atlas, render_betta,
+    BETTA_FRAMES, FLARE_LEVELS, WIDGET_SCRIPT, betta_activity, betta_flare, betta_pose,
+    compose_pond, derive_betta_development, encode_art_gif, encode_sprite_atlas, render_betta,
     render_betta_frame, widget_html,
 };
 use crate::behavior::select_behavior;
@@ -51,6 +51,21 @@ pub fn animation_files(
             });
         }
     }
+    // Select the same geometric states as the widget for occasional displays.
+    let automatic_frames: Vec<_> = (0..BETTA_FRAMES)
+        .map(|i| {
+            let level = (betta_flare(i) * f64::from(FLARE_LEVELS - 1)).round() as u32;
+            crate::render::KoiFrame::from_rgba_pixels(
+                frames[(level * BETTA_FRAMES + i) as usize]
+                    .as_rgba_bytes()
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .map(|p| [p[0], p[1], p[2], p[3]])
+                    .collect(),
+            )
+        })
+        .collect();
     let still = render_betta(&development);
     let still = if let Some(koi) = &koi {
         compose_pond(&still, &koi[0], 0)
@@ -87,7 +102,7 @@ pub fn animation_files(
         ),
         (
             format!("{stem}.gif"),
-            encode_art_gif(&frames[..BETTA_FRAMES as usize]).map_err(|e| e.to_string())?,
+            encode_art_gif(&automatic_frames).map_err(|e| e.to_string())?,
         ),
         (
             format!("{stem}.png"),

@@ -349,3 +349,18 @@ fn the_rendered_head_follows_each_exploration_turn() {
         assert!((sum[0] / count - expected[0]).hypot(sum[1] / count - expected[1]) < 2.);
     }
 }
+
+#[test]
+fn spontaneous_flare_opens_briefly_and_relaxes_before_the_loop_seam() {
+    use ltkoi::betta::betta_flare;
+    let levels: Vec<_> = (0..BETTA_FRAMES).map(betta_flare).collect();
+    assert_eq!(levels[0], 0.);
+    assert_eq!(levels[119], 0.);
+    assert!(levels.iter().filter(|&&v| v == 0.).count() > 90);
+    assert!(levels.contains(&1.));
+    for (i, &level) in levels.iter().enumerate() {
+        assert!((0.0..=1.0).contains(&level));
+        assert_eq!(level, betta_flare(i as u32 + BETTA_FRAMES));
+    }
+    assert!(levels.windows(2).all(|w| (w[1] - w[0]).abs() < 0.3));
+}

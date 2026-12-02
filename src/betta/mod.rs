@@ -12,7 +12,8 @@ pub use preview::betta_preview;
 
 mod motion;
 pub use motion::{
-    ATLAS_COLUMNS, BETTA_FRAMES, BettaActivity, BettaPose, FLARE_LEVELS, betta_activity, betta_pose,
+    ATLAS_COLUMNS, BETTA_FRAMES, BettaActivity, BettaPose, FLARE_LEVELS, betta_activity,
+    betta_flare, betta_pose,
 };
 mod animation;
 pub use animation::{encode_art_gif, encode_sprite_atlas};
