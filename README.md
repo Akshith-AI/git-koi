@@ -2,7 +2,8 @@
 
 Turn LeetCode progress into a male Halfmoon betta with koi marbling, or put it
 beside a GitHub koi in a shared pond. Export a looping GIF for a profile README
-and a self-contained website widget with hover, keyboard, and tap flaring.
+and a self-contained website widget with occasional automatic flares, plus
+hover, keyboard, and tap flaring.
 
 | Mode    | Accounts          | Output                                     |
 | ------- | ----------------- | ------------------------------------------ |
@@ -10,13 +11,37 @@ and a self-contained website widget with hover, keyboard, and tap flaring.
 | `pond`  | LeetCode + GitHub | Betta and koi with independent development |
 | `koi`   | GitHub            | The original GitHub activity koi           |
 
-![Example LeetCode betta with moving fins](docs/animation/betta.gif)
+## See the latest fish
 
-The example above uses synthetic data. The configured daily pond for this fork
-uses **Hecker2026** on LeetCode and **Akshith-AI** on GitHub.
+![Koi-marble Halfmoon betta exploring with smooth glides and occasional flares](docs/animation/betta.gif)
+
+The betta explores a wider route with smooth glides, gentle turns, and moving
+fins. It eases into bends and briefly spreads its fins and gill covers from time
+to time before relaxing. The eight-second GIF loops seamlessly.
+
+<details>
+<summary>See the betta and GitHub koi together</summary>
+
+![Exploring LeetCode betta and GitHub koi in their shared pond](docs/animation/pond.gif)
+
+Each fish keeps its own swimming space and develops from its own account data.
+
+</details>
+
+These previews use synthetic data. The configured daily pond for this fork uses
+**Hecker2026** on LeetCode and **Akshith-AI** on GitHub.
 
 [View the live daily pond](fish/pond.gif) ·
 [Refresh status and website bundle](https://github.com/Akshith-AI/git-koi/actions/workflows/refresh-fish.yml)
+
+The animations above show the latest development version on
+[`codex/betta-circular-laps`](https://github.com/Akshith-AI/git-koi/tree/codex/betta-circular-laps).
+The published `v0.1.0` release predates these swimming and automatic-flare
+improvements. To try this version locally, build the preview branch:
+
+```sh
+cargo install --git https://github.com/Akshith-AI/git-koi --branch codex/betta-circular-laps --locked
+```
 
 ## Put a fish on your GitHub profile
 
@@ -94,9 +119,15 @@ Rendering saved snapshots needs no network. Stills remain available through
 ## Embed on a website
 
 Copy the complete generated `fish/` folder to your static site and embed
-`/fish/embed.html` in an iframe. It includes swimming, independent fin movement,
-hover/focus/tap flaring, a pause button, and reduced-motion support. A README
-GIF cannot respond to hover.
+`/fish/embed.html` in an iframe. The latest preview includes exploring swims,
+independent fin movement, occasional automatic flares, hover/focus/tap flaring,
+a pause button, and reduced-motion support. A README GIF shows the automatic
+flare but cannot respond to hover.
+
+Inside the generated widget, use `window.LTKoi.flare()` to trigger a brief flare
+or `window.LTKoi.flare(2000)` for two seconds. Automatic flaring is on by
+default; `window.LTKoi.setAutoFlare(false)` disables it, and passing `true`
+restores it. For an iframe, call these through its same-origin content window.
 
 [Website setup and examples](docs/animation.md) ·
 [Fish traits and gallery](docs/betta.md) ·
